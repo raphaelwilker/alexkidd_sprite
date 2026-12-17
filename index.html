@@ -62,6 +62,15 @@ div.boss.pose .hand{ display: block; }
 @keyframes boss-dance { from{ background-position-x: 0; } to{ background-position-x: -32px; } }
 @keyframes boss-shake { from{ background-position-x: -32px; } to{ background-position-x: -80px; } }
 
+/* Alex dançando no canto esquerdo; ao fim da música mostra a jogada (imgs/jogadas.png: pedra, tesoura, papel) */
+div.alex-dancer{ position: absolute; left: 6px; top: 127px; box-sizing: content-box; padding: 8px; width: 2px; height: 12px; image-rendering: pixelated;
+  background: url(./imgs/10911_2.png) 0 -52px no-repeat; animation: dance 1s steps(2) infinite; }
+div.alex-dancer .hand{ display: none; position: absolute; left: 0; top: -4px; width: 34px; height: 30px; image-rendering: pixelated;
+  background: url(./imgs/jogadas.png) 0 0 no-repeat; }
+div.alex-dancer.pose{ background-image: none; animation: none; }
+div.alex-dancer.pose .hand{ display: block; }
+@keyframes dance { from{ background-position-x: 0; } to{ background-position-x: -38px; } }
+
 @keyframes stop {
     100%{
         background-position-x: 0px;
@@ -101,6 +110,7 @@ div.boss.pose .hand{ display: block; }
     <div class="container">
         <div class="alex"></div>
     </div>
+    <div class="alex-dancer" id="alex-dancer"><div class="hand"></div></div>
     <div class="boss" id="boss"><div class="hand"></div></div>
 </div>
 
@@ -120,6 +130,8 @@ div.boss.pose .hand{ display: block; }
     const SHAKE_LAST_S = 3;          // nos últimos 3 s o chefe balança a mão
     const boss = document.getElementById('boss');
     const hand = boss.querySelector('.hand');
+    const dancer = document.getElementById('alex-dancer');
+    const dancerHand = dancer.querySelector('.hand');
     // Qual chefe aparece: 0 Gooseka, 1 Chokkinna, 2 Parplin (troque com ?boss=1 ou ?boss=2 na URL)
     const bossRow = Math.min(2, Math.max(0, Number(new URLSearchParams(location.search).get('boss')) || 0));
     boss.style.backgroundPositionY = hand.style.backgroundPositionY = (-bossRow * 32) + 'px';
@@ -131,8 +143,11 @@ div.boss.pose .hand{ display: block; }
         hand.style.backgroundPositionX = (-96 - pick * 16) + 'px';
         boss.classList.remove('shake');
         boss.classList.add('pose');
+        dancerHand.style.backgroundPositionX = (-Math.floor(Math.random() * 3) * 34) + 'px';   // jogada do Alex (independente)
+        dancer.classList.add('pose');
         setTimeout(() => {
             boss.classList.remove('pose');
+            dancer.classList.remove('pose');
             music.currentTime = 0;
             music.play().catch(() => {});
         }, PAUSE_MS);
