@@ -36,6 +36,22 @@ export function createGame() {
     else if (g.state === 'final') { g.state = 'title'; }
   };
 
+  // Atalhos de validação (usados por validate.html via postMessage).
+  g.debug = (cmd, arg) => {
+    A.unlock();
+    const now = A.now();
+    if (cmd === 'start') { g.encounter = arg ?? 0; startEncounter(); return; }
+    if (g.state !== 'choosing') return;
+    if (cmd === 'shake') { g.t0 = now - (A.ROUND_SECONDS - A.SHAKE_SECONDS) - 0.05; A.playShake(now); }
+    if (cmd === 'reveal') g.t0 = now - A.ROUND_SECONDS - 0.01;
+    if (cmd === 'win' || cmd === 'lose') {
+      g.battle = cmd === 'win' ? { player: 1, opp: 0 } : { player: 0, opp: 1 };
+      g.oppMove = R.opponentMove(R.ENCOUNTERS[g.encounter], R.roundIndex(g.battle));
+      g.choice = cmd === 'win' ? R.MOVES.find((m) => R.roundResult(m, g.oppMove) === 'win') : null;
+      g.t0 = now - A.ROUND_SECONDS - 0.01;
+    }
+  };
+
   g.update = () => {
     const now = A.now();
     const t = now - g.stateAt;

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duelo de pedra, papel e tesoura: validação</title>
+<meta name="claude:search" content="Painel para jogar e validar um protótipo de duelo de pedra, papel e tesoura em Canvas. Mostra o jogo ao lado de testes automáticos das regras, atalhos para pular para cada momento (balanço, revelação, vitória, derrota) e um checklist de validação. Também chamado de jogo de jokenpo, protótipo HTML5.">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, sans-serif; background: #12151f; color: #e6e9f2; }
+  header { padding: 14px 20px; border-bottom: 1px solid #262c3f; }
+  h1 { margin: 0; font-size: 18px; }
+  header p { margin: 4px 0 0; color: #9aa3bd; }
+  main { display: flex; flex-wrap: wrap; gap: 20px; padding: 20px; align-items: flex-start; }
+  .game { flex: 0 0 auto; }
+  .game iframe { width: 768px; max-width: calc(100vw - 40px); aspect-ratio: 4 / 3; border: 2px solid #262c3f; background: #000; display: block; }
+  .panel { flex: 1 1 340px; min-width: 300px; display: grid; gap: 14px; }
+  section { background: #1a1f2e; border: 1px solid #262c3f; border-radius: 8px; padding: 12px 14px; }
+  h2 { margin: 0 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: #9aa3bd; }
+  button { font: inherit; background: #2f56e8; color: #fff; border: 0; border-radius: 6px; padding: 7px 11px; cursor: pointer; margin: 0 6px 6px 0; }
+  button.alt { background: #33406b; }
+  button:hover { filter: brightness(1.15); }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; padding: 3px 6px; border-bottom: 1px solid #262c3f; }
+  .ok { color: #5ce08a; } .bad { color: #ff6b6b; }
+  #live { font-family: ui-monospace, monospace; color: #ffd23f; }
+  label { display: block; padding: 2px 0; }
+  ul { margin: 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Duelo de pedra, papel e tesoura · validação</h1>
+  <p>Jogue ao lado, use os atalhos para pular direto a cada momento e confira o checklist. O som só começa depois do primeiro clique ou tecla.</p>
+</header>
+<main>
+  <div class="game"><iframe id="game" src="battle.html" title="Jogo" allow="autoplay"></iframe></div>
+  <div class="panel">
+    <section>
+      <h2>Estado ao vivo</h2>
+      <div id="live">aguardando o jogo…</div>
+    </section>
+    <section>
+      <h2>Atalhos (valem durante a escolha)</h2>
+      <div>
+        <button data-cmd="start" data-arg="0">Novo jogo (duelo 1)</button>
+        <button data-cmd="shake" class="alt">Pular para o balanço</button>
+        <button data-cmd="reveal" class="alt">Pular para a revelação</button>
+        <button data-cmd="win" class="alt">Forçar vitória da rodada</button>
+        <button data-cmd="lose" class="alt">Forçar derrota da rodada</button>
+      </div>
+      <div id="jump"></div>
+    </section>
+    <section>
+      <h2>Regras: testes automáticos</h2>
+      <div id="tests">executando…</div>
+    </section>
+    <section>
+      <h2>Roteiro dos adversários</h2>
+      <table id="script"><tr><th>#</th><th>Nome</th><th>Rodada 1</th><th>Rodada 2</th><th>Rodada 3</th></tr></table>
+      <p style="color:#9aa3bd;margin:6px 0 0">Para vencer, jogue o que bate na jogada do adversário. Empate vale derrota.</p>
+    </section>
+    <section>
+      <h2>Checklist manual</h2>
+      <label><input type="checkbox"> Setas ← → trocam a mão e o botão central mostra a escolha</label>
+      <label><input type="checkbox"> No celular, os botões ‹ › e o toque no balão funcionam</label>
+      <label><input type="checkbox"> A barra amarela dura o tempo da música (10 s)</label>
+      <label><input type="checkbox"> Nos últimos 1,5 s os dois balançam a mão, com 3 batidas</label>
+      <label><input type="checkbox"> As mãos só aparecem no fim da música</label>
+      <label><input type="checkbox"> Empate e não escolher dão derrota da rodada</label>
+      <label><input type="checkbox"> Vencer 2 rodadas avança para o próximo duelo</label>
+      <label><input type="checkbox"> Perder 2 rodadas: personagem cinza, som de derrota, depois tela preta com GAME OVER</label>
+      <label><input type="checkbox"> Tocar ou apertar tecla no game over repete o mesmo duelo</label>
+    </section>
+  </div>
+</main>
+<script type="module">
+import * as R from './js/rules.js';
+
+const frame = document.getElementById('game');
+const send = (cmd, arg) => frame.contentWindow.postMessage({ type: 'debug', cmd, arg }, '*');
+
+document.querySelectorAll('button[data-cmd]').forEach((b) =>
+  b.addEventListener('click', () => send(b.dataset.cmd, b.dataset.arg ? +b.dataset.arg : undefined)));
+const jump = document.getElementById('jump');
+R.ENCOUNTERS.forEach((e, i) => {
+  const b = document.createElement('button');
+  b.className = 'alt'; b.textContent = 'Ir ao duelo ' + (i + 1) + ' · ' + e.name;
+  b.addEventListener('click', () => send('start', i));
+  jump.appendChild(b);
+});
+
+addEventListener('message', (e) => {
+  const d = e.data;
+  if (!d || d.type !== 'state') return;
+  document.getElementById('live').textContent =
+    `estado: ${d.state} · duelo ${d.encounter + 1}/7 · placar ${d.score.player} x ${d.score.opp}` +
+    ` · escolha: ${d.choice ?? '-'} · adversário: ${d.state === 'choosing' && d.elapsed < 8.5 ? '(oculto)' : d.oppMove ?? '-'}` +
+    (d.state === 'choosing' ? ` · ${d.elapsed.toFixed(1)}s/10s` : '');
+});
+
+// Roteiro
+const WIN_AGAINST = { rock: 'paper', scissors: 'rock', paper: 'scissors' };
+const table = document.getElementById('script');
+R.ENCOUNTERS.forEach((e, i) => {
+  const tr = document.createElement('tr');
+  const cell = (m) => `${m} → jogue ${WIN_AGAINST[m]}`;
+  tr.innerHTML = `<td>${i + 1}</td><td>${e.name}</td><td>${cell(R.opponentMove(e, 0))}</td><td>${cell(R.opponentMove(e, 1))}</td><td>${cell(R.opponentMove(e, 2))}</td>`;
+  table.appendChild(tr);
+});
+
+// Testes das regras (mesmos casos de tests/rules.test.js)
+const results = [];
+const check = (name, fn) => { try { fn(); results.push([name, true]); } catch (err) { results.push([name, false, String(err.message || err)]); } };
+const eq = (a, b) => { if (a !== b) throw new Error(`esperado ${b}, veio ${a}`); };
+check('escolha percorre pedra → tesoura → papel nos dois sentidos', () => {
+  eq(R.cycleMove(null, 1), 'rock'); eq(R.cycleMove('rock', 1), 'scissors');
+  eq(R.cycleMove('scissors', 1), 'paper'); eq(R.cycleMove('paper', 1), 'rock'); eq(R.cycleMove('rock', -1), 'paper');
+});
+check('empate e não escolher valem derrota', () => {
+  eq(R.roundResult('rock', 'scissors'), 'win'); eq(R.roundResult('scissors', 'paper'), 'win');
+  eq(R.roundResult('paper', 'rock'), 'win'); eq(R.roundResult('rock', 'rock'), 'lose');
+  eq(R.roundResult('rock', 'paper'), 'lose'); eq(R.roundResult(null, 'rock'), 'lose');
+});
+check('roteiro: rodadas 1 e 2 seguem a tabela e a 3ª repete a 1ª', () => {
+  eq(R.ENCOUNTERS.length, 7);
+  const e = R.ENCOUNTERS[1];
+  eq(R.opponentMove(e, 0), e.script[0]); eq(R.opponentMove(e, 1), e.script[1]); eq(R.opponentMove(e, 2), e.script[0]);
+});
+check('melhor de 3: quem faz 2 primeiro ganha', () => {
+  let b = R.newBattle(); eq(R.battleOutcome(b), null);
+  b = R.applyRound(R.applyRound(b, 'win'), 'win'); eq(R.battleOutcome(b), 'won');
+  eq(R.battleOutcome(R.applyRound(R.applyRound(R.newBattle(), 'lose'), 'lose')), 'lost');
+  const d = R.applyRound(R.applyRound(R.newBattle(), 'lose'), 'win');
+  eq(R.battleOutcome(d), null); eq(R.roundIndex(d), 2);
+});
+const box = document.getElementById('tests');
+box.innerHTML = results.map(([n, ok, msg]) => `<div class="${ok ? 'ok' : 'bad'}">${ok ? '✔' : '✘'} ${n}${msg ? ' — ' + msg : ''}</div>`).join('') +
+  `<div style="margin-top:6px">${results.filter((r) => r[1]).length}/${results.length} passando</div>`;
+</script>
+</body>
+</html>
