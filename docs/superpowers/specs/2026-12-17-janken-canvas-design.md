@@ -15,7 +15,7 @@ máquina de estados. Não é o jogo completo e não pretende virar um.
 
 ## Não objetivos / anti-objetivos
 - Não é o jogo completo, nem fases além da sequência de adversários descrita.
-- Nenhuma arte, som ou fonte é criada por mim: só os arquivos enviados pelo usuário, sem alteração.
+- Não é cópia de nenhum jogo existente: nome, personagens, arte, música, efeitos e fonte são originais, feitos em código. Os arquivos enviados pelo usuário (sprites e áudios de outro jogo) não entram neste jogo.
 - Não mexer no `index.html` atual (demo de caminhada).
 - Não adicionar dependências externas.
 
@@ -28,7 +28,7 @@ máquina de estados. Não é o jogo completo e não pretende virar um.
 - Sete encontros em sequência. Cada um é uma batalha melhor de 3 (quem fizer 2 vitórias primeiro ganha).
 - O adversário não sorteia: segue um roteiro fixo por encontro (rodadas 1 e 2). Na rodada 3, repete a jogada da rodada 1 (decisão do usuário).
 - Roteiro (jogada do adversário, rodadas 1 e 2): enc.1 Tesoura, Papel · enc.2 Papel, Pedra · enc.3 Tesoura, Papel · enc.4 Pedra, Pedra · enc.5 Tesoura, Tesoura · enc.6 Tesoura, Papel · enc.7 Pedra, Pedra.
-- Alex só vence a rodada se jogar a mão que vence a do adversário. Empate = derrota. Não escolher = derrota.
+- O jogador só vence a rodada se jogar a mão que vence a do adversário. Empate = derrota. Não escolher = derrota.
 - Vencer a batalha avança ao próximo encontro. Perder a batalha leva ao game over e, ao continuar, repete o mesmo encontro.
 - Vencer o 7º encontro mostra uma tela final simples.
 
@@ -37,22 +37,22 @@ máquina de estados. Não é o jogo completo e não pretende virar um.
 2. Durante a música, o jogador percorre pedra → tesoura → papel com `←` `→` (teclado) ou com os botões `◀ ▶` / toque no balão (celular).
 3. Nos últimos 1,54 s (a partir de ~8,54 s) toca `14.wav`; os dois personagens balançam a mão. A escolha continua editável até o fim da música, mas não é mostrada nesse trecho.
 4. No fim da música as mãos são reveladas e o resultado é aplicado ao placar.
-5. Fim da batalha: vitória → próximo encontro. Derrota → o Alex vira pedra (cinza por filtro de canvas), toca `35.wav`; ao terminar, tela preta com "GAME OVER" na fonte enviada e toca `Game Over.mp3`; toque ou tecla repete o encontro.
+5. Fim da batalha: vitória → próximo encontro. Derrota → o personagem vira pedra (cinza por filtro de canvas), toca `35.wav`; ao terminar, tela preta com "GAME OVER" na fonte enviada e toca `Game Over.mp3`; toque ou tecla repete o encontro.
 
 ## Cena
-Resolução interna 256×192, ampliada em múltiplos inteiros (imagem nítida, `image-rendering: pixelated`), ajustada à largura do celular. Fundo: céu azul, nuvens e chão de pedra, montados a partir da folha de tiles enviada. Alex à esquerda, adversário à direita, balões de pensamento com as mãos, placar com 2 marcadores por lado.
+Resolução interna 256×192, ampliada em múltiplos inteiros (imagem nítida, `image-rendering: pixelated`), ajustada à largura do celular. Fundo original: céu azul, nuvens e chão de pedra, desenhados com retângulos. Alex à esquerda, adversário à direita, balões de pensamento com as mãos, placar com 2 marcadores por lado.
 
 ## Arquivos
 - `battle.html` — página e canvas. Precisa de servidor local (`python3 -m http.server`), por causa de módulos ES e do carregamento de áudio.
 - `js/rules.js` — lógica pura (resultado da rodada, placar, roteiro). Testada com `node --test`.
-- `js/game.js` — máquina de estados e relógio da rodada. `js/render.js` — desenho. `js/input.js` — teclado e toque. `js/audio.js` — carregamento e relógio de áudio. `js/assets.js` — carregamento das imagens e recortes de sprites.
-- `assets/img` e `assets/audio` — os arquivos enviados, sem alteração.
+- `js/game.js` — máquina de estados e relógio da rodada. `js/render.js` — desenho e arte em código. `js/input.js` — teclado e toque. `js/audio.js` — música e efeitos sintetizados (Web Audio). `js/font.js` — fonte 5×5 própria. `js/main.js` — inicialização e loop.
+- Sem arquivos de imagem ou áudio: tudo é gerado em código.
 
 ## Decisões minhas (a conferir)
 - Relógio da rodada vem do `AudioContext.currentTime`, para a animação e a revelação ficarem em sincronia com a música.
 - Ao entrar em game over, vencer ou perder rodadas não muda o som: só a batalha perdida usa `35.wav`.
-- Quando um recorte exato de sprite não for evidente na folha, escolho a região olhando a folha e confiro por captura de tela.
+- Música e efeitos têm as durações combinadas (10 s, 1,5 s, 2,5 s, 2,4 s), mas são sons sintetizados originais.
 - Texto da tela final e do início ("toque para iniciar") em inglês curto, usando só os caracteres que a fonte enviada tem.
 
 ## Aberto para o construtor
-Mapa exato de recortes dos sprites (Alex, mãos, adversários) e do fundo: definido na construção.
+Nada pendente. Os adversários têm nomes próprios (PEBBLE, SNIP, LEAFY, BOULDER, SNAPPER, FLUTTER, BIG BOSS); o roteiro de jogadas é o definido pelo usuário.
