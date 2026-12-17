@@ -7,6 +7,10 @@
 body{ margin: 0; background: #000; display: flex; justify-content: center; align-items: center; min-height: 100vh; overflow: hidden; }
 div.stage{ position: relative; width: 256px; height: 192px; flex: none; transform: scale(3); image-rendering: pixelated; overflow: hidden; }
 div.stage canvas{ position: absolute; left: 0; top: 0; }
+/* Camadas com parallax: céu (parado) < montanha (lenta) < chão (rápido) */
+div.mountain{ position: absolute; left: 0; top: 8px; width: 256px; height: 144px; image-rendering: pixelated;
+  background: url(./imgs/montanha.png) repeat-x 0 0 / 141px 144px; }
+canvas#ground{ top: 152px; }
 
 div.container{
     position: absolute;
@@ -89,6 +93,8 @@ div.alex-flip {
 
 <div class="stage">
     <canvas id="bg" width="256" height="192"></canvas>
+    <div class="mountain" id="mountain"></div>
+    <canvas id="ground" width="272" height="40"></canvas>
     <div class="container">
         <div class="alex"></div>
         <div class="alex-flip"></div>
@@ -96,28 +102,44 @@ div.alex-flip {
 </div>
 
 <script>
-    // Cenário: céu azul, nuvens e chão de pedra (arte própria, retângulos no canvas)
-    (function drawBackground(){
+    // Cenário (arte própria, retângulos no canvas): céu e nuvens parados; chão rolável
+    const R = (ctx, c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+    (function drawSky(){
         const ctx = document.getElementById('bg').getContext('2d');
-        const R = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
-        const GROUND = 152;
-        R('#2f56e8', 0, 0, 256, 192);
-        R('#3b66f0', 0, 100, 256, 52);
+        R(ctx, '#2f56e8', 0, 0, 256, 192);
+        R(ctx, '#3b66f0', 0, 100, 256, 52);
         const cloud = (x, y) => {
-            R('#cfe0ff', x + 4, y, 20, 8); R('#cfe0ff', x, y + 4, 36, 8); R('#cfe0ff', x + 8, y - 4, 14, 6);
-            R('#ffffff', x + 5, y + 1, 18, 6); R('#ffffff', x + 1, y + 5, 34, 6); R('#ffffff', x + 9, y - 3, 12, 5);
+            R(ctx, '#cfe0ff', x + 4, y, 20, 8); R(ctx, '#cfe0ff', x, y + 4, 36, 8); R(ctx, '#cfe0ff', x + 8, y - 4, 14, 6);
+            R(ctx, '#ffffff', x + 5, y + 1, 18, 6); R(ctx, '#ffffff', x + 1, y + 5, 34, 6); R(ctx, '#ffffff', x + 9, y - 3, 12, 5);
         };
         cloud(50, 96); cloud(170, 40); cloud(20, 30);
-        R('#6c6c78', 0, GROUND, 256, 40);
+    })();
+    (function drawGround(){
+        const ctx = document.getElementById('ground').getContext('2d');
+        R(ctx, '#6c6c78', 0, 0, 272, 40);
         for (let r = 0; r < 5; r++) {
             const off = r % 2 ? 8 : 0;
-            for (let c = -1; c < 17; c++) {
-                const x = c * 16 + off, y = GROUND + r * 8;
-                R('#9a9aa6', x + 1, y + 1, 14, 6);
-                R('#b8b8c4', x + 1, y + 1, 14, 1);
+            for (let c = -1; c < 18; c++) {
+                const x = c * 16 + off, y = r * 8;
+                R(ctx, '#9a9aa6', x + 1, y + 1, 14, 6);
+                R(ctx, '#b8b8c4', x + 1, y + 1, 14, 1);
             }
         }
     })();
+
+    // Parallax: ao andar (D/A) o mundo rola; quanto mais ao fundo, mais devagar.
+    let dir = 0, scroll = 0, last = performance.now();
+    const SPEED = 48, MOUNTAIN_FACTOR = 0.25;
+    const mountain = document.getElementById('mountain');
+    const ground = document.getElementById('ground');
+    function loop(now){
+        scroll += dir * SPEED * Math.min(0.05, (now - last) / 1000);
+        last = now;
+        mountain.style.backgroundPositionX = Math.round(-scroll * MOUNTAIN_FACTOR) + 'px';
+        ground.style.transform = 'translateX(' + (-(((Math.round(scroll) % 16) + 16) % 16)) + 'px)';
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
 
     document.addEventListener('keyup',function(evt){
 
@@ -125,9 +147,11 @@ div.alex-flip {
 
         case 68:
             document.querySelector('.alex').classList.remove('walk');
+            if (dir === 1) dir = 0;
         break;
         case 65:
             document.querySelector('.alex').classList.remove('walk');
+            if (dir === -1) dir = 0;
         break;
     }
 });
@@ -139,10 +163,12 @@ document.addEventListener('keydown',function(evt){
         case 68:
             document.querySelector('.alex').classList.add('walk');
             document.querySelector('.alex').classList.remove('flip');
+            dir = 1;
         break;
         case 65:
             document.querySelector('.alex').classList.add('walk');
             document.querySelector('.alex').classList.add('flip');
+            dir = -1;
         break;
     }
 });
