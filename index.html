@@ -13,13 +13,14 @@ div.stage canvas{ position: absolute; left: 0; top: 0; }
 /* Camadas com parallax: céu (parado) < montanha (lenta) < chão (rápido) */
 div.mountain{ position: absolute; left: 0; top: 56px; width: 256px; height: 96px; image-rendering: pixelated;
   background: url(./imgs/montanha.png) repeat-x 0 0 / 94px 96px; } /* ~1/3 do tamanho original */
-canvas#ground{ top: 152px; }
+div.ground{ position: absolute; left: 0; top: 152px; width: 256px; height: 40px; image-rendering: pixelated;
+  background: url(./imgs/chao.png) repeat-x 0 0 / 48px 48px; }
 
 div.container{
     position: absolute;
     left: 0;
     right: 0;
-    top: 124px; /* o pé do sprite (28px) pousa no chão, em y=152 */
+    top: 126px; /* a última linha opaca do sprite é a 25 de 28: o pé encosta no chão (y=152) */
     display: flex;
     justify-content: space-around;
 }
@@ -97,7 +98,7 @@ div.alex-flip {
 <div class="stage">
     <canvas id="bg" width="256" height="192"></canvas>
     <div class="mountain" id="mountain"></div>
-    <canvas id="ground" width="272" height="40"></canvas>
+    <div class="ground" id="ground"></div>
     <div class="container">
         <div class="alex"></div>
         <div class="alex-flip"></div>
@@ -105,7 +106,7 @@ div.alex-flip {
 </div>
 
 <script>
-    // Cenário (arte própria, retângulos no canvas): céu e nuvens parados; chão rolável
+    // Cenário: céu e nuvens (arte própria, no canvas) parados; chão com a textura de pedra da sua imagem
     const R = (ctx, c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
     (function drawSky(){
         const ctx = document.getElementById('bg').getContext('2d');
@@ -117,18 +118,6 @@ div.alex-flip {
         };
         cloud(50, 96); cloud(170, 40); cloud(20, 30);
     })();
-    (function drawGround(){
-        const ctx = document.getElementById('ground').getContext('2d');
-        R(ctx, '#6c6c78', 0, 0, 272, 40);
-        for (let r = 0; r < 5; r++) {
-            const off = r % 2 ? 8 : 0;
-            for (let c = -1; c < 18; c++) {
-                const x = c * 16 + off, y = r * 8;
-                R(ctx, '#9a9aa6', x + 1, y + 1, 14, 6);
-                R(ctx, '#b8b8c4', x + 1, y + 1, 14, 1);
-            }
-        }
-    })();
 
     // Parallax: ao andar (D/A) o mundo rola; quanto mais ao fundo, mais devagar.
     let dir = 0, scroll = 0, last = performance.now();
@@ -139,7 +128,7 @@ div.alex-flip {
         scroll += dir * SPEED * Math.min(0.05, (now - last) / 1000);
         last = now;
         mountain.style.backgroundPositionX = Math.round(-scroll * MOUNTAIN_FACTOR) + 'px';
-        ground.style.transform = 'translateX(' + (-(((Math.round(scroll) % 16) + 16) % 16)) + 'px)';
+        ground.style.backgroundPositionX = Math.round(-scroll) + 'px';
         requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
