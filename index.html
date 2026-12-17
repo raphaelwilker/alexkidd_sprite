@@ -98,9 +98,9 @@ div.alex-flip {
 
 <div class="stage">
     <canvas id="bg" width="256" height="192"></canvas>
-    <div class="cloud" style="left: 50px; top: 96px"></div>
-    <div class="cloud" style="left: 170px; top: 40px"></div>
-    <div class="cloud" style="left: 20px; top: 30px"></div>
+    <div class="cloud" data-x="50" style="top: 96px"></div>
+    <div class="cloud" data-x="170" style="top: 40px"></div>
+    <div class="cloud" data-x="20" style="top: 30px"></div>
     <div class="mountain" id="mountain"></div>
     <div class="ground" id="ground"></div>
     <div class="container">
@@ -120,12 +120,18 @@ div.alex-flip {
 
     // Parallax: ao andar (D/A) o mundo rola; quanto mais ao fundo, mais devagar.
     let dir = 0, scroll = 0, last = performance.now();
-    const SPEED = 48, MOUNTAIN_FACTOR = 0.25;
+    const SPEED = 48, MOUNTAIN_FACTOR = 0.25, CLOUD_FACTOR = 0.1;
+    const clouds = [...document.querySelectorAll('.cloud')];
     const mountain = document.getElementById('mountain');
     const ground = document.getElementById('ground');
     function loop(now){
         scroll += dir * SPEED * Math.min(0.05, (now - last) / 1000);
         last = now;
+        // nuvens: as mais distantes; saem por um lado e voltam pelo outro (faixa de 288px)
+        clouds.forEach(c => {
+            const x = Number(c.dataset.x) - scroll * CLOUD_FACTOR;
+            c.style.left = (((Math.round(x) + 32) % 288 + 288) % 288 - 32) + 'px';
+        });
         mountain.style.backgroundPositionX = Math.round(-scroll * MOUNTAIN_FACTOR) + 'px';
         ground.style.backgroundPositionX = Math.round(-scroll) + 'px';
         requestAnimationFrame(loop);
