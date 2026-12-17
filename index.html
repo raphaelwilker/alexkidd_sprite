@@ -11,7 +11,7 @@ body{ margin: 0; background: #000; display: flex; justify-content: center; align
 div.stage{ position: relative; width: 256px; height: 192px; flex: none; transform: scale(3); image-rendering: pixelated; overflow: hidden; }
 div.stage canvas{ position: absolute; left: 0; top: 0; }
 /* Camadas com parallax: céu (parado) < montanha (lenta) < chão (rápido) */
-div.cloud{ position: absolute; width: 30px; height: 15px; image-rendering: pixelated; background: url(./imgs/nuvem.png) 0 0 no-repeat; }
+div.cloud{ position: absolute; width: 32px; height: 16px; image-rendering: pixelated; background: url(./imgs/nuvem.png) 0 0 no-repeat; }
 div.mountain{ position: absolute; left: 0; top: 105px; width: 256px; height: 47px; image-rendering: pixelated;
   background: url(./imgs/montanha.png) repeat-x 0 0; } /* tamanho nativo da imagem (sem ampliar) */
 div.ground{ position: absolute; left: 0; top: 152px; width: 256px; height: 40px; image-rendering: pixelated;
