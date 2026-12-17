@@ -95,6 +95,7 @@ div.alex-flip {
 </style>
 </head>
 <body>
+<audio id="music" src="audio/janken.mp3" loop preload="auto"></audio>
 
 <div class="stage">
     <canvas id="bg" width="256" height="192"></canvas>
@@ -117,6 +118,18 @@ div.alex-flip {
         R(ctx, '#2f56e8', 0, 0, 256, 192);
         R(ctx, '#3b66f0', 0, 100, 256, 52);
     })();
+
+    // Música em loop: os navegadores só liberam o som depois de uma ação do jogador (tecla ou toque).
+    const music = document.getElementById('music');
+    music.volume = 0.6;
+    function startMusic(){
+        music.play().then(() => {
+            removeEventListener('keydown', startMusic);
+            removeEventListener('pointerdown', startMusic);
+        }).catch(() => {}); // se ainda bloqueado, tenta de novo na próxima ação
+    }
+    addEventListener('keydown', startMusic);
+    addEventListener('pointerdown', startMusic);
 
     // Parallax: ao andar (D/A) o mundo rola; quanto mais ao fundo, mais devagar.
     let dir = 0, scroll = 0, last = performance.now();
