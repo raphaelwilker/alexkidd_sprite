@@ -63,6 +63,13 @@ div.alex-flip {
   
 }
 
+/* Fim da música: o que dança mostra uma jogada (pedra, papel ou tesoura) durante a pausa */
+div.alex-flip{ position: relative; }
+div.hand{ display: none; position: absolute; left: 0; top: -3px; width: 34px; height: 30px; image-rendering: pixelated;
+  background: url(./imgs/jogadas.png) 0 0 no-repeat; }
+div.alex-flip.pose{ background-image: none; animation: none; }
+div.alex-flip.pose .hand{ display: block; }
+
 @keyframes dance {
     form{ background-position-x: 0px;}
     to{ background-position-x: -38px;}
@@ -95,7 +102,7 @@ div.alex-flip {
 </style>
 </head>
 <body>
-<audio id="music" src="audio/janken.mp3" loop preload="auto"></audio>
+<audio id="music" src="audio/janken.mp3" preload="auto"></audio>
 
 <div class="stage">
     <canvas id="bg" width="256" height="192"></canvas>
@@ -106,7 +113,7 @@ div.alex-flip {
     <div class="ground" id="ground"></div>
     <div class="container">
         <div class="alex"></div>
-        <div class="alex-flip"></div>
+        <div class="alex-flip"><div class="hand"></div></div>
     </div>
 </div>
 
@@ -122,6 +129,19 @@ div.alex-flip {
     // Música em loop: os navegadores só liberam o som depois de uma ação do jogador (tecla ou toque).
     const music = document.getElementById('music');
     music.volume = 0.6;
+    const PAUSE_MS = 3000;           // pausa entre o fim da música e o recomeço
+    const dancer = document.querySelector('.alex-flip');
+    const hand = dancer.querySelector('.hand');
+    music.addEventListener('ended', () => {
+        const pick = Math.floor(Math.random() * 3);          // uma das 3 poses da imagem
+        hand.style.backgroundPositionX = (-pick * 34) + 'px';
+        dancer.classList.add('pose');
+        setTimeout(() => {
+            dancer.classList.remove('pose');
+            music.currentTime = 0;
+            music.play().catch(() => {});
+        }, PAUSE_MS);
+    });
     function startMusic(){
         music.play().then(() => {
             removeEventListener('keydown', startMusic);
