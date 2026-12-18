@@ -6,190 +6,247 @@
 <title>Janken: teste de cenário e sprites</title>
 <meta name="claude:search" content="Protótipo em HTML, CSS e JavaScript de uma partida de pedra, papel e tesoura (Janken) em pixel art: o Alex joga contra chefes numa melhor de 3. Durante a música o jogador escolhe a jogada com as setas ou com o clique/toque; no fim da música as duas jogadas são reveladas e o placar mostra O (vitória) e X (derrota). Cenário com céu, nuvens, montanha e chão de pedra. Também chamado de demo de Janken ou teste de animação de sprite.">
 <style>
-/* Cenário de fundo: palco de 256x192 ampliado 3x, com pixels nítidos */
+/* Palco de 256x192, ampliado pela variável --zoom e centralizado na janela (pixels nítidos) */
 body{ margin: 0; background: #000; height: 100vh; overflow: hidden; touch-action: manipulation; user-select: none; }
-/* centralizado na janela (mesmo em janelas baixas) e ampliado pela variável --zoom */
-div.stage{ position: fixed; left: 50%; top: 50%; width: 256px; height: 192px; transform: translate(-50%, -50%) scale(var(--zoom, 3)); image-rendering: pixelated; overflow: hidden; }
+div.stage{ position: fixed; left: 50%; top: 50%; width: 256px; height: 192px; transform: translate(-50%, -50%) scale(var(--zoom, 3));
+  image-rendering: pixelated; overflow: hidden; }
 div.stage canvas{ position: absolute; left: 0; top: 0; }
-/* Camadas do cenário: céu < nuvens < montanha < chão */
-div.cloud{ position: absolute; width: 32px; height: 16px; image-rendering: pixelated; background: url(./imgs/nuvem.png) 0 0 no-repeat; }
-div.mountain{ position: absolute; left: 0; top: 105px; width: 256px; height: 47px; image-rendering: pixelated;
-  background: url(./imgs/montanha.png) repeat-x 0 0; } /* tamanho nativo da imagem (sem ampliar) */
-div.ground{ position: absolute; left: 0; top: 152px; width: 256px; height: 40px; image-rendering: pixelated;
-  background: url(./imgs/chao.png) repeat 0 0; } /* tamanho nativo da imagem */
 
-/* Chefe do Janken (atlas imgs/chefes.png, 3 chefes em linhas de 32px):
-   colunas: 0 dança(2x16) | 32 balança a mão(2x24) | 80 parado | 96 pedra | 112 tesoura | 128 papel */
+/* Cenário: céu < nuvens < montanha < chão (imagens no tamanho nativo) */
+div.cloud{ position: absolute; width: 32px; height: 16px; background: url(./imgs/nuvem.png) no-repeat; }
+div.mountain{ position: absolute; left: 0; top: 105px; width: 256px; height: 47px; background: url(./imgs/montanha.png) repeat-x; }
+div.ground{ position: absolute; left: 0; top: 152px; width: 256px; height: 40px; background: url(./imgs/chao.png) repeat; }
+
+/* Chefe: imgs/chefes.png tem 3 chefes, um por linha de 32px (--row escolhe a linha).
+   Colunas: 0 dança (2x16) | 32 balança a mão (2x24) | 80 parado | 96 pedra | 112 tesoura | 128 papel */
 div.boss{ position: absolute; right: 55px; top: 120px; width: 16px; height: 32px; image-rendering: pixelated;
-  background: url(./imgs/chefes.png) 0 0 no-repeat; animation: boss-dance 0.5s steps(2) infinite; }
+  background: url(./imgs/chefes.png) no-repeat; background-position-y: calc(var(--row, 0) * -32px);
+  animation: boss-dance 0.5s steps(2) infinite; }
 div.boss.shake{ width: 24px; animation: boss-shake 0.5s steps(2) infinite; }   /* o braço estica para a esquerda */
 div.boss.pose{ animation: none; background-position-x: -80px; }
-div.boss .hand{ display: none; position: absolute; left: -16px; top: 0; width: 16px; height: 32px; image-rendering: pixelated;
-  background: url(./imgs/chefes.png) 0 0 no-repeat; }
+div.boss .hand{ display: none; position: absolute; left: -16px; top: 0; width: 16px; height: 32px;
+  background: url(./imgs/chefes.png) no-repeat; background-position-y: calc(var(--row, 0) * -32px); }
 div.boss.pose .hand{ display: block; }
+div.boss .hand[data-play=rock]{ background-position-x: -96px; }
+div.boss .hand[data-play=scissors]{ background-position-x: -112px; }
+div.boss .hand[data-play=paper]{ background-position-x: -128px; }
 @keyframes boss-dance { from{ background-position-x: 0; } to{ background-position-x: -32px; } }
 @keyframes boss-shake { from{ background-position-x: -32px; } to{ background-position-x: -80px; } }
 
-/* Alex (jogador) à esquerda, espelhando o chefe: dança, balança a mão nos últimos 3s e mostra a jogada ao fim (imgs/alex-jogadas.png: pedra, tesoura, papel) */
-div.alex-dancer{ position: absolute; left: 55px; top: 127px; box-sizing: content-box; padding: 8px; width: 2px; height: 12px; image-rendering: pixelated;
-  background: url(./imgs/10911_2.png) 0 -52px no-repeat; animation: dance 1s steps(2) infinite; }
-/* últimos 3s: balança a mão (2 quadros, alex-balanca.png) */
-div.alex-dancer.shake{ background-image: url(./imgs/alex-balanca.png); background-position-y: 2px; animation: alex-shake 1s steps(2) infinite; }
-div.alex-dancer .hand{ display: none; position: absolute; left: 0; top: 2px; width: 37px; height: 24px; image-rendering: pixelated;
-  background: url(./imgs/alex-jogadas.png) 0 0 no-repeat; }
-div.alex-dancer.pose{ background-image: none; animation: none; }   /* .pose vem depois de .shake e vence */
-div.alex-dancer.pose .hand{ display: block; }
-/* Balão com a jogada do Alex (imgs/balao.png: pedra, tesoura, papel) */
-div.alex-bubble{ display: none; position: absolute; left: 48px; top: 94px; width: 32px; height: 32px; image-rendering: pixelated;
-  background: url(./imgs/balao.png) 0 0 no-repeat; }
-div.alex-bubble.show{ display: block; }
-/* Aviso inicial (some quando a música começa) */
-div.hint{ position: absolute; left: 0; right: 0; top: 8px; text-align: center; font: 8px/10px sans-serif; color: #fff; }
+/* Alex (jogador), espelhando o chefe: dança, balança a mão nos últimos 3s e mostra a jogada ao fim */
+div.alex{ position: absolute; left: 55px; top: 127px; box-sizing: content-box; padding: 8px; width: 2px; height: 12px; image-rendering: pixelated;
+  background: url(./imgs/10911_2.png) 0 -52px no-repeat; animation: alex-dance 1s steps(2) infinite; }
+div.alex.shake{ background-image: url(./imgs/alex-balanca.png); background-position-y: 2px; animation: alex-shake 1s steps(2) infinite; }
+div.alex.pose{ background-image: none; animation: none; }   /* .pose vem depois de .shake e vence */
+div.alex .hand{ display: none; position: absolute; left: 0; top: 2px; width: 37px; height: 24px; image-rendering: pixelated;
+  background: url(./imgs/alex-jogadas.png) no-repeat; }
+div.alex.pose .hand{ display: block; }
+div.alex .hand[data-play=rock]{ background-position-x: 0; }
+div.alex .hand[data-play=scissors]{ background-position-x: -37px; }
+div.alex .hand[data-play=paper]{ background-position-x: -74px; }
+@keyframes alex-dance { from{ background-position-x: 0; } to{ background-position-x: -38px; } }
+@keyframes alex-shake { from{ background-position-x: 0; } to{ background-position-x: -36px; } }
+
+/* Balão com a jogada escolhida (imgs/balao.png: pedra, tesoura, papel) */
+div.bubble{ display: none; position: absolute; left: 48px; top: 94px; width: 32px; height: 32px; image-rendering: pixelated;
+  background: url(./imgs/balao.png) no-repeat; }
+div.bubble.show{ display: block; }
+div.bubble[data-play=rock]{ background-position-x: 0; }
+div.bubble[data-play=scissors]{ background-position-x: -32px; }
+div.bubble[data-play=paper]{ background-position-x: -64px; }
+
 /* Placar da melhor de 3, acima do balão: O = vitória, X = derrota (imgs/marcas.png) */
 div.score{ position: absolute; left: 48px; top: 83px; width: 32px; height: 8px; display: flex; justify-content: center; gap: 2px; }
-div.score i{ width: 7px; height: 8px; image-rendering: pixelated; background: url(./imgs/marcas.png) 0 0 no-repeat; }
-div.score i.win{ background-position-x: 0; }
-div.score i.loss{ background-position-x: -7px; }
-@keyframes alex-shake { from{ background-position-x: 0; } to{ background-position-x: -36px; } }
-@keyframes dance { from{ background-position-x: 0; } to{ background-position-x: -38px; } }
+div.score span{ width: 7px; height: 8px; image-rendering: pixelated; background: url(./imgs/marcas.png) no-repeat; }
+div.score span.win{ background-position-x: 0; }
+div.score span.loss{ background-position-x: -7px; }
 
+/* Aviso inicial (some quando a música começa) */
+div.hint{ position: absolute; left: 0; right: 0; top: 8px; text-align: center; font: 8px/10px sans-serif; color: #fff; }
 </style>
 </head>
 <body>
 <audio id="music" src="audio/janken.mp3" preload="auto"></audio>
 
 <div class="stage">
-    <canvas id="bg" width="256" height="192"></canvas>
-    <div class="cloud" data-x="50" style="top: 96px"></div>
-    <div class="cloud" data-x="170" style="top: 40px"></div>
-    <div class="cloud" data-x="20" style="top: 30px"></div>
-    <div class="mountain" id="mountain"></div>
-    <div class="ground" id="ground"></div>
-    <div class="alex-dancer" id="alex-dancer"><div class="hand"></div></div>
-    <div class="alex-bubble" id="alex-bubble"></div>
-    <div class="score" id="score" role="status" aria-label="Placar"></div>
-    <div class="hint" id="hint">Toque ou aperte uma tecla para começar</div>
-    <div class="boss" id="boss"><div class="hand"></div></div>
+  <canvas id="sky" width="256" height="192"></canvas>
+  <div class="cloud" style="left: 50px; top: 96px"></div>
+  <div class="cloud" style="left: 170px; top: 40px"></div>
+  <div class="cloud" style="left: 20px; top: 30px"></div>
+  <div class="mountain"></div>
+  <div class="ground"></div>
+  <div class="alex" id="alex"><div class="hand"></div></div>
+  <div class="bubble" id="bubble" data-play="rock"></div>
+  <div class="score" id="score" role="status" aria-label="Placar"></div>
+  <div class="hint" id="hint">Toque ou aperte uma tecla para começar</div>
+  <div class="boss" id="boss"><div class="hand"></div></div>
 </div>
 
+<script src="js/rules.js"></script>
 <script>
-    // Cenário: o céu é desenhado aqui (canvas); nuvens, montanha e chão vêm das suas imagens.
-    const R = (ctx, c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
-    (function drawSky(){
-        const ctx = document.getElementById('bg').getContext('2d');
-        R(ctx, '#2f56e8', 0, 0, 256, 192);
-        R(ctx, '#3b66f0', 0, 100, 256, 52);
-    })();
+  const { ROCK, PLAY_NAMES, nextPlay, previousPlay, newSeries, recordRound, nextBoss, randomPlay, parseBossRow } = JankenRules;
 
-    // O palco (256x192) se ajusta à janela: amplia o máximo que couber, para nada ficar cortado nas bordas.
-    function fit(){
-        const z = Math.min(innerWidth / 256, innerHeight / 192);
-        document.querySelector('.stage').style.setProperty('--zoom', z >= 1 ? Math.floor(z) : z);
-    }
-    addEventListener('resize', fit); fit();
+  const PAUSE_MS = 3000;       // pausa entre o fim da música e o recomeço
+  const SHAKE_LAST_S = 3;      // nos últimos 3 s os dois personagens balançam a mão
+  const NEW_ROUND_AT_S = 0.1;  // abaixo disso, o 'play' é uma rodada nova (e não a retomada de uma pausa)
+  const ARROW_KEYS = { ArrowRight: nextPlay, ArrowLeft: previousPlay };
+  const MODIFIER_KEYS = ['Tab', 'Shift', 'Control', 'Alt', 'Meta'];
 
-    // Música: os navegadores só liberam o som depois de uma ação do jogador (tecla ou toque).
-    // Ela toca uma vez por rodada e recomeça sozinha depois da pausa (sem o atributo loop).
-    const music = document.getElementById('music');
-    music.volume = 0.6;
-    // Pré-carrega e decodifica as imagens das poses (guardando as referências): sem isso o personagem
-    // some por um instante na 1ª vez que troca de dança para balançar a mão e para a jogada.
-    const preloaded = ['alex-balanca', 'alex-jogadas', 'balao', 'chefes', 'marcas'].map(n => {
-        const img = new Image(); img.src = './imgs/' + n + '.png';
-        if (img.decode) img.decode().catch(() => {});
-        return img;
+  const music = document.getElementById('music');
+  const alex = document.getElementById('alex');
+  const alexHand = alex.querySelector('.hand');
+  const boss = document.getElementById('boss');
+  const bossHand = boss.querySelector('.hand');
+  const bubble = document.getElementById('bubble');
+  const scoreMarks = document.getElementById('score');
+  const hint = document.getElementById('hint');
+  const fighters = [alex, boss];
+
+  // Estado da partida. Tudo que decide quem ganha está em js/rules.js; aqui só fica o que muda na tela.
+  let playerPlay = ROCK;        // jogada do Alex nesta rodada (padrão: pedra)
+  let series = newSeries();     // placar da melhor de 3
+  let bossRow = parseBossRow(location.search);   // 0 Gooseka, 1 Chokkinna, 2 Parplin (?boss=1)
+  let seriesOutcome = 'continue';
+  let roundOver = false;        // da música acabar até a nova rodada começar
+  let restartTimer = 0;
+
+  // Autoplay bloqueado é esperado antes do primeiro gesto do jogador; o ouvinte de gesto tenta de novo.
+  const ignoreBlockedPlayback = () => {};
+
+  // ---------- Cenário ----------
+  function drawSky() {
+    const ctx = document.getElementById('sky').getContext('2d');
+    ctx.fillStyle = '#2f56e8'; ctx.fillRect(0, 0, 256, 192);
+    ctx.fillStyle = '#3b66f0'; ctx.fillRect(0, 100, 256, 52);
+  }
+
+  // Amplia o palco o máximo que couber na janela, para nada ficar cortado nas bordas.
+  function fitStageToWindow() {
+    const zoom = Math.min(innerWidth / 256, innerHeight / 192);
+    document.querySelector('.stage').style.setProperty('--zoom', zoom >= 1 ? Math.floor(zoom) : zoom);
+  }
+
+  // Pré-carrega e decodifica as imagens das poses: sem isso o personagem some por um instante
+  // na 1ª vez que troca de dança para balançar a mão e para a jogada.
+  const preloadedImages = ['alex-balanca', 'alex-jogadas', 'balao', 'chefes', 'marcas'].map(name => {
+    const img = new Image();
+    img.src = './imgs/' + name + '.png';
+    if (img.decode) img.decode().catch(ignoreBlockedPlayback);   // se falhar, a imagem carrega na hora de usar
+    return img;
+  });
+
+  // ---------- Telas ----------
+  function setFighterState(state) {   // 'dance' | 'shake' | 'pose'
+    fighters.forEach(f => {
+      f.classList.toggle('shake', state === 'shake');
+      f.classList.toggle('pose', state === 'pose');
     });
+  }
 
-    const PAUSE_MS = 3000;           // pausa entre o fim da música e o recomeço
-    const SHAKE_LAST_S = 3;          // nos últimos 3 s os dois personagens balançam a mão
-    const boss = document.getElementById('boss');
-    const hand = boss.querySelector('.hand');
-    const dancer = document.getElementById('alex-dancer');
-    const dancerHand = dancer.querySelector('.hand');
-    const bubble = document.getElementById('alex-bubble');
-    const hint = document.getElementById('hint');
-    // Qual chefe aparece: 0 Gooseka, 1 Chokkinna, 2 Parplin (troque com ?boss=1 ou ?boss=2 na URL)
-    let bossRow = Math.min(2, Math.max(0, Math.floor(Number(new URLSearchParams(location.search).get('boss'))) || 0));
-    function showBoss(){ boss.style.backgroundPositionY = hand.style.backgroundPositionY = (-bossRow * 32) + 'px'; }
-    showBoss();
-    // Melhor de 3: quem fizer 2 pontos primeiro vence. Empate conta como derrota para o Alex.
-    const score = document.getElementById('score');
-    let wins = 0, losses = 0;
-    const alexWins = (alex, foe) => foe === (alex + 1) % 3;   // pedra(0) vence tesoura(1), tesoura vence papel(2), papel vence pedra
-    // Jogada do Alex: 0 pedra, 1 tesoura, 2 papel. A cada rodada (a música começa) o padrão é pedra.
-    // Seta direita ou clique/toque: pedra → tesoura → papel → pedra. Seta esquerda: pedra → papel → tesoura → pedra.
-    let alexPick = 0;
-    function showPick(){ bubble.style.backgroundPositionX = (-alexPick * 32) + 'px'; }
-    function changePick(step){
-        if (music.paused) return;   // só enquanto a música toca (na pausa entre rodadas ela fica parada)
-        alexPick = (alexPick + step) % 3;
-        showPick();
-    }
-    // Toque/clique: só o botão principal e o primeiro dedo (botão direito e multitoque não contam).
-    const isPrimaryPress = e => e.isPrimary && e.button === 0;
-    addEventListener('keydown', e => {
-        if (e.repeat) return;
-        if (e.key === 'ArrowRight') changePick(1);
-        else if (e.key === 'ArrowLeft') changePick(2);
-    });
-    addEventListener('pointerdown', e => { if (isPrimaryPress(e)) changePick(1); });
+  function showBoss() { boss.style.setProperty('--row', bossRow); }
+  function showPlayerPlay() { bubble.dataset.play = PLAY_NAMES[playerPlay]; }
+  function addScoreMark(won) {
+    const mark = document.createElement('span');
+    mark.className = won ? 'win' : 'loss';
+    scoreMarks.appendChild(mark);
+  }
 
-    // Início/retomada da música: precisa de um gesto do jogador. Se o navegador recusar (autoplay bloqueado)
-    // ou a música for pausada de fora (tecla de mídia, fone), os ouvintes voltam a esperar o próximo gesto.
-    function startMusic(e){
-        if (e.type === 'pointerdown' && !isPrimaryPress(e)) return;
-        if (e.type === 'keydown' && ['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
-        music.play().then(disarmStart).catch(() => {});
-    }
-    function armStart(){ addEventListener('keydown', startMusic); addEventListener('pointerdown', startMusic); }
-    function disarmStart(){ removeEventListener('keydown', startMusic); removeEventListener('pointerdown', startMusic); }
-    armStart();
-    music.addEventListener('pause', () => { if (!music.ended && !roundOver) armStart(); });
+  // ---------- Entrada do jogador ----------
+  const isPrimaryPress = e => e.isPrimary && e.button === 0;   // botão direito e multitoque não contam
 
-    music.addEventListener('play', () => {
-        hint.hidden = true;
-        if (music.currentTime < 0.1) { alexPick = 0; showPick(); }   // rodada nova (não é retomada de uma pausa)
-        bubble.classList.add('show');
-    });
-    music.addEventListener('timeupdate', () => {
-        if (!roundOver && isFinite(music.duration) && music.duration - music.currentTime <= SHAKE_LAST_S) {
-            boss.classList.add('shake');
-            dancer.classList.add('shake');
-        }
-    });
+  function choosePlay(change) {
+    if (music.paused) return;   // só enquanto a música toca (entre as rodadas ela fica parada)
+    playerPlay = change(playerPlay);
+    showPlayerPlay();
+  }
 
-    let roundOver = false, restartTimer = 0;   // roundOver: da música acabar até a nova rodada começar
-    music.addEventListener('ended', () => {
-        if (roundOver) return;   // alguns navegadores disparam 'ended' duas vezes
-        roundOver = true;
-        const pick = Math.floor(Math.random() * 3);          // jogada do adversário: pedra, tesoura ou papel
-        hand.style.backgroundPositionX = (-96 - pick * 16) + 'px';
-        const won = alexWins(alexPick, pick);
-        won ? wins++ : losses++;
-        const mark = document.createElement('i'); mark.className = won ? 'win' : 'loss';
-        score.appendChild(mark);
-        boss.classList.remove('shake');
-        dancer.classList.remove('shake');
-        boss.classList.add('pose');
-        dancerHand.style.backgroundPositionX = (-alexPick * 37) + 'px';                         // mostra a jogada que o balão anunciou
-        dancer.classList.add('pose');
-        clearTimeout(restartTimer);
-        restartTimer = setTimeout(() => {
-            boss.classList.remove('pose');
-            dancer.classList.remove('pose');
-            if (wins === 2 || losses === 2) {                  // fim da melhor de 3
-                if (wins === 2) { bossRow = (bossRow + 1) % 3; showBoss(); }   // venceu: próximo adversário
-                wins = losses = 0; score.textContent = '';
-            }
-            roundOver = false;
-            music.currentTime = 0;
-            music.play().catch(armStart);   // se o navegador recusar, a próxima tecla/toque recomeça
-        }, PAUSE_MS);
-    });
+  function onKeyDown(e) {
+    if (!e.repeat && ARROW_KEYS[e.key]) choosePlay(ARROW_KEYS[e.key]);
+  }
+  function onPointerDown(e) {
+    if (isPrimaryPress(e)) choosePlay(nextPlay);
+  }
 
-    // Nuvens: posição fixa (o cenário não rola mais, pois não há personagem andando).
-    document.querySelectorAll('.cloud').forEach(c => { c.style.left = c.dataset.x + 'px'; });
+  // Início/retomada da música: precisa de um gesto do jogador. Se o navegador recusar, ou a música for
+  // pausada de fora (tecla de mídia, fone), os ouvintes voltam a esperar o próximo gesto.
+  function onStartGesture(e) {
+    if (e.type === 'pointerdown' && !isPrimaryPress(e)) return;
+    if (e.type === 'keydown' && MODIFIER_KEYS.includes(e.key)) return;
+    music.play().then(stopWaitingForGesture).catch(ignoreBlockedPlayback);
+  }
+  function waitForGesture() {
+    addEventListener('keydown', onStartGesture);
+    addEventListener('pointerdown', onStartGesture);
+  }
+  function stopWaitingForGesture() {
+    removeEventListener('keydown', onStartGesture);
+    removeEventListener('pointerdown', onStartGesture);
+  }
 
+  // ---------- Ciclo da rodada ----------
+  function onMusicPlay() {
+    hint.hidden = true;
+    if (music.currentTime < NEW_ROUND_AT_S) { playerPlay = ROCK; showPlayerPlay(); }
+    bubble.classList.add('show');
+  }
+
+  function onMusicTimeUpdate() {
+    const secondsLeft = music.duration - music.currentTime;
+    if (!roundOver && isFinite(secondsLeft) && secondsLeft <= SHAKE_LAST_S) setFighterState('shake');
+  }
+
+  function revealPlays(foePlay) {
+    alexHand.dataset.play = PLAY_NAMES[playerPlay];   // a jogada que o balão anunciou
+    bossHand.dataset.play = PLAY_NAMES[foePlay];
+    setFighterState('pose');
+  }
+
+  function onMusicEnded() {
+    if (roundOver) return;   // defesa contra um 'ended' repetido (não contar dois pontos)
+    roundOver = true;
+    const foePlay = randomPlay();
+    const result = recordRound(series, playerPlay, foePlay);
+    series = result.series;
+    seriesOutcome = result.outcome;
+    revealPlays(foePlay);
+    addScoreMark(result.won);
+    clearTimeout(restartTimer);
+    restartTimer = setTimeout(startNextRound, PAUSE_MS);
+  }
+
+  function finishSeries() {
+    if (seriesOutcome === 'alex-won') { bossRow = nextBoss(bossRow); showBoss(); }   // venceu: próximo adversário
+    series = newSeries();
+    scoreMarks.textContent = '';
+  }
+
+  function startNextRound() {
+    setFighterState('dance');
+    if (seriesOutcome !== 'continue') finishSeries();
+    seriesOutcome = 'continue';
+    roundOver = false;
+    music.currentTime = 0;
+    music.play().catch(waitForGesture);   // se o navegador recusar, a próxima tecla/toque recomeça
+  }
+
+  function onMusicPaused() {
+    if (!music.ended && !roundOver) waitForGesture();   // pausa vinda de fora: retoma no próximo gesto
+  }
+
+  // ---------- Início ----------
+  drawSky();
+  fitStageToWindow();
+  showBoss();
+  showPlayerPlay();
+  waitForGesture();
+  music.volume = 0.6;
+  addEventListener('resize', fitStageToWindow);
+  addEventListener('keydown', onKeyDown);
+  addEventListener('pointerdown', onPointerDown);
+  music.addEventListener('play', onMusicPlay);
+  music.addEventListener('pause', onMusicPaused);
+  music.addEventListener('timeupdate', onMusicTimeUpdate);
+  music.addEventListener('ended', onMusicEnded);
 </script>
 
 </body>
