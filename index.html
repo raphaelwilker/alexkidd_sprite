@@ -136,6 +136,13 @@ div.alex-dancer.pose .hand{ display: block; }
     // Música em loop: os navegadores só liberam o som depois de uma ação do jogador (tecla ou toque).
     const music = document.getElementById('music');
     music.volume = 0.6;
+    // Pré-carrega e decodifica as imagens das poses: sem isso o personagem some por um instante na 1ª vez
+    // que troca de dança para balançar a mão e para a jogada (a imagem ainda estava sendo carregada).
+    ['alex-balanca', 'alex-jogadas', 'chefes'].forEach(n => {
+        const img = new Image(); img.src = './imgs/' + n + '.png';
+        img.decode && img.decode().catch(() => {});
+    });
+
     const PAUSE_MS = 3000;           // pausa entre o fim da música e o recomeço
     const SHAKE_LAST_S = 3;          // nos últimos 3 s o chefe balança a mão
     const boss = document.getElementById('boss');
