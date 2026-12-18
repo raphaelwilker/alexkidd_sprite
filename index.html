@@ -158,13 +158,26 @@ div.alex-bubble.show{ display: block; }
     // Qual chefe aparece: 0 Gooseka, 1 Chokkinna, 2 Parplin (troque com ?boss=1 ou ?boss=2 na URL)
     const bossRow = Math.min(2, Math.max(0, Number(new URLSearchParams(location.search).get('boss')) || 0));
     boss.style.backgroundPositionY = hand.style.backgroundPositionY = (-bossRow * 32) + 'px';
-    // A cada rodada (a música começa) o Alex sorteia a jogada (independente do chefe) e o balão a mostra durante a música.
+    // Jogada do Alex: 0 pedra, 1 tesoura, 2 papel. A cada rodada (a música começa) o padrão é pedra.
+    // Seta direita ou clique/toque: pedra → tesoura → papel → pedra. Seta esquerda: pedra → papel → tesoura → pedra.
     let alexPick = 0;
+    function showPick(){ bubble.style.backgroundPositionX = (-alexPick * 32) + 'px'; }
+    function changePick(step){
+        if (music.paused || dancer.classList.contains('pose')) return;   // só enquanto a música toca
+        alexPick = (alexPick + step) % 3;
+        showPick();
+    }
     music.addEventListener('play', () => {
-        alexPick = Math.floor(Math.random() * 3);
-        bubble.style.backgroundPositionX = (-alexPick * 32) + 'px';
+        alexPick = 0;
+        showPick();
         bubble.classList.add('show');
     });
+    addEventListener('keydown', e => {
+        if (e.repeat) return;
+        if (e.key === 'ArrowRight') changePick(1);
+        else if (e.key === 'ArrowLeft') changePick(2);
+    });
+    addEventListener('pointerdown', () => changePick(1));
     music.addEventListener('timeupdate', () => {
         if (!boss.classList.contains('pose') && music.duration - music.currentTime <= SHAKE_LAST_S) {
             boss.classList.add('shake');
