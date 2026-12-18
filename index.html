@@ -51,27 +51,28 @@ div.walk{
 }
 
 /* Chefe do Janken (atlas imgs/chefes.png, 3 chefes em linhas de 32px):
-   colunas: 0 dança(2x16, sem uso) | 32 balança a mão(2x24) | 80 parado | 96 pedra | 112 tesoura | 128 papel */
+   colunas: 0 dança(2x16) | 32 balança a mão(2x24) | 80 parado | 96 pedra | 112 tesoura | 128 papel */
 div.boss{ position: absolute; right: 55px; top: 120px; width: 16px; height: 32px; image-rendering: pixelated;
-  background: url(./imgs/chefes.png) -80px 0 no-repeat; }   /* parado até os últimos 3s */
+  background: url(./imgs/chefes.png) 0 0 no-repeat; animation: boss-dance 0.5s steps(2) infinite; }
 div.boss.shake{ width: 24px; animation: boss-shake 0.25s steps(2) infinite; }   /* o braço estica para a esquerda */
 div.boss.pose{ animation: none; background-position-x: -80px; }
 div.boss .hand{ display: none; position: absolute; left: -16px; top: 0; width: 16px; height: 32px; image-rendering: pixelated;
   background: url(./imgs/chefes.png) 0 0 no-repeat; }
 div.boss.pose .hand{ display: block; }
+@keyframes boss-dance { from{ background-position-x: 0; } to{ background-position-x: -32px; } }
 @keyframes boss-shake { from{ background-position-x: -32px; } to{ background-position-x: -80px; } }
 
-/* Alex no canto esquerdo: parado, balança a mão nos últimos 3s e mostra a jogada ao fim da música */
-div.alex-dancer{ position: absolute; left: 6px; top: 126px; box-sizing: content-box; padding: 8px; width: 2px; height: 12px; image-rendering: pixelated;
-  background: url(./imgs/10911_2.png) 0 -26px no-repeat; }   /* parado até os últimos 3s */
+/* Alex dançando no canto esquerdo; ao fim da música mostra a jogada (imgs/jogadas.png: pedra, tesoura, papel) */
+div.alex-dancer{ position: absolute; left: 6px; top: 127px; box-sizing: content-box; padding: 8px; width: 2px; height: 12px; image-rendering: pixelated;
+  background: url(./imgs/10911_2.png) 0 -52px no-repeat; animation: dance 1s steps(2) infinite; }
 /* últimos 3s: balança a mão (2 quadros, alex-balanca.png) */
-div.alex-dancer.shake, div.alex-dancer.pose{ top: 127px; }
 div.alex-dancer.shake{ background-image: url(./imgs/alex-balanca.png); background-position-y: 2px; animation: alex-shake 0.25s steps(2) infinite; }
 div.alex-dancer .hand{ display: none; position: absolute; left: 0; top: 2px; width: 37px; height: 24px; image-rendering: pixelated;
   background: url(./imgs/alex-jogadas.png) 0 0 no-repeat; }
 div.alex-dancer.pose{ background-image: none; animation: none; }   /* .pose vem depois de .shake e vence */
 div.alex-dancer.pose .hand{ display: block; }
 @keyframes alex-shake { from{ background-position-x: 0; } to{ background-position-x: -36px; } }
+@keyframes dance { from{ background-position-x: 0; } to{ background-position-x: -38px; } }
 
 @keyframes stop {
     100%{
