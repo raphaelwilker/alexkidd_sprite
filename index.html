@@ -158,6 +158,13 @@ div.alex-bubble.show{ display: block; }
     // Qual chefe aparece: 0 Gooseka, 1 Chokkinna, 2 Parplin (troque com ?boss=1 ou ?boss=2 na URL)
     const bossRow = Math.min(2, Math.max(0, Number(new URLSearchParams(location.search).get('boss')) || 0));
     boss.style.backgroundPositionY = hand.style.backgroundPositionY = (-bossRow * 32) + 'px';
+    // A cada rodada (a música começa) o Alex sorteia a jogada (independente do chefe) e o balão a mostra durante a música.
+    let alexPick = 0;
+    music.addEventListener('play', () => {
+        alexPick = Math.floor(Math.random() * 3);
+        bubble.style.backgroundPositionX = (-alexPick * 32) + 'px';
+        bubble.classList.add('show');
+    });
     music.addEventListener('timeupdate', () => {
         if (!boss.classList.contains('pose') && music.duration - music.currentTime <= SHAKE_LAST_S) {
             boss.classList.add('shake');
@@ -170,15 +177,11 @@ div.alex-bubble.show{ display: block; }
         boss.classList.remove('shake');
         dancer.classList.remove('shake');
         boss.classList.add('pose');
-        const alexPick = Math.floor(Math.random() * 3);                                         // jogada do Alex (independente do chefe)
-        dancerHand.style.backgroundPositionX = (-alexPick * 37) + 'px';
-        bubble.style.backgroundPositionX = (-alexPick * 32) + 'px';                              // balão com a mesma jogada
-        bubble.classList.add('show');
+        dancerHand.style.backgroundPositionX = (-alexPick * 37) + 'px';                         // mostra a jogada que o balão anunciou
         dancer.classList.add('pose');
         setTimeout(() => {
             boss.classList.remove('pose');
             dancer.classList.remove('pose');
-            bubble.classList.remove('show');
             music.currentTime = 0;
             music.play().catch(() => {});
         }, PAUSE_MS);
